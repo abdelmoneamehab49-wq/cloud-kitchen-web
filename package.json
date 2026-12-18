@@ -1,0 +1,10 @@
+{
+  "name": "cloud-kitchen-platform",
+  "private": true,
+  "workspaces": ["frontend", "backend"],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend"
+  },
+  "devDependencies": {"concurrently": "^9.1.2"}
+}

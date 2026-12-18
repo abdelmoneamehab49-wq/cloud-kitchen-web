@@ -1,0 +1,73 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+enum Role { CUSTOMER KITCHEN_OWNER ADMIN }
+enum OrderStatus { NEW ACCEPTED REJECTED PREPARING READY COMPLETED CANCELLED }
+model User {
+ id String @id @default(cuid())
+ name String
+ email String @unique
+ passwordHash String
+ phone String?
+ role Role @default(CUSTOMER)
+ createdAt DateTime @default(now())
+ kitchen Kitchen?
+ orders Order[] @relation("CustomerOrders")
+}
+model Kitchen {
+ id String @id @default(cuid())
+ ownerId String @unique
+ owner User @relation(fields:[ownerId], references:[id])
+ name String
+ description String?
+ isApproved Boolean @default(false)
+ isOpen Boolean @default(true)
+ createdAt DateTime @default(now())
+ categories Category[]
+ products Product[]
+ orders Order[]
+}
+model Category {
+ id String @id @default(cuid())
+ name String
+ kitchenId String
+ kitchen Kitchen @relation(fields:[kitchenId], references:[id], onDelete:Cascade)
+ products Product[]
+}
+model Product {
+ id String @id @default(cuid())
+ name String
+ description String?
+ price Int
+ imageUrl String?
+ isAvailable Boolean @default(true)
+ kitchenId String
+ kitchen Kitchen @relation(fields:[kitchenId], references:[id], onDelete:Cascade)
+ categoryId String?
+ category Category? @relation(fields:[categoryId], references:[id], onDelete:SetNull)
+}
+model Order {
+ id String @id @default(cuid())
+ orderNumber String @unique
+ customerId String
+ customer User @relation("CustomerOrders", fields:[customerId], references:[id])
+ kitchenId String
+ kitchen Kitchen @relation(fields:[kitchenId], references:[id])
+ status OrderStatus @default(NEW)
+ subtotal Int
+ deliveryFee Int @default(0)
+ total Int
+ deliveryAddress String
+ notes String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ items OrderItem[]
+}
+model OrderItem {
+ id String @id @default(cuid())
+ orderId String
+ order Order @relation(fields:[orderId], references:[id], onDelete:Cascade)
+ productId String
+ product Product @relation(fields:[productId], references:[id])
+ quantity Int
+ unitPrice Int
+}

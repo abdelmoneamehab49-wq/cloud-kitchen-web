@@ -1,0 +1,40 @@
+databases:
+  - name: cloud-kitchen-db
+    plan: free
+    databaseName: cloud_kitchen
+    user: cloud_kitchen_user
+
+services:
+  - type: web
+    name: cloud-kitchen-api
+    runtime: node
+    plan: starter
+    rootDir: backend
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cloud-kitchen-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        value: https://replace-with-your-frontend.onrender.com
+  - type: web
+    name: cloud-kitchen-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: cloud-kitchen-api
+          envVarKey: RENDER_EXTERNAL_URL
